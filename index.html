@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>疼痛日记</title>
+<style>
+/* ================================================================
+   RESET & VARIABLES
+   ================================================================ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #f2f2f7;
+  --card-bg: #fff;
+  --text-primary: #1c1c1e;
+  --text-secondary: #8e8e93;
+  --blue: #007aff;
+  --blue-soft: #e8f2ff;
+  --red: #ff3b30;
+  --red-soft: #ffeaea;
+  --green: #34c759;
+  --yellow: #ffcc00;
+  --orange: #ff9500;
+  --deep-red: #8e0000;
+  --radius-card: 18px;
+  --radius-chip: 20px;
+  --radius-btn: 16px;
+  --shadow-card: 0 1px 6px rgba(0,0,0,0.07);
+  --shadow-fab: 0 6px 20px rgba(255,59,48,0.45);
+  --safe-bottom: env(safe-area-inset-bottom, 20px);
+  --font-stack: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+}
+
+/* ================================================================
+   LAYOUT & APP SHELL
+   ================================================================ */
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-stack);
+  background: #e8e8ed;
+  color: var(--text-primary);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+#app {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+}
+@media (min-width: 481px) {
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  #app {
+    width: 420px;
+    max-height: 900px;
+    border-radius: 40px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.25);
+  }
+}
+
+/* ================================================================
+   PAGE TRANSITIONS
+   ================================================================ */
+.page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+.page.visible       { transform: translateX(0); }
+.page.hidden-right  { transform: translateX(100%); }
+.page.hidden-left   { transform: translateX(-30%); }
+
+/* ================================================================
+   STATUS BAR
+   ================================================================ */
+.status-bar {
+  background: var(--card-bg);
+  padding: 14px 20px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+.status-bar .time { font-size: 16px; font-weight: 700; }
+.status-icons { display: flex; gap: 6px; align-items: center; }
+
+/* ================================================================
+   HOME PAGE
+   ================================================================ */
+.home-header {
+  background: var(--card-bg);
+  padding: 8px 20px 16px;
+  flex-shrink: 0;
+}
+.home-header h1 {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.home-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: 100px;
+}
+.home-scroll::-webkit-scrollbar { display: none; }
+
+/* Bottom Nav */
+.bottom-nav {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  background: rgba(255,255,255,0.94);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(0,0,0,0.08);
+  padding: 10px 0 calc(8px + var(--safe-bottom));
+  display: flex;
+  justify-content: space-around;
+  z-index: 10;
+}
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.nav-item svg { width: 24px; height: 24px; }
+.nav-item span { font-size: 10px; font-weight: 500; color: #007aff; }
+.nav-item.active span { color: #007aff; }
+
+/* FAB */
+.fab {
+  position: absolute;
+  bottom: 72px; right: 20px;
+  width: 54px; height: 54px;
+  background: var(--red);
+  border-radius: 17px;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-fab);
+  z-index: 20;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.fab:active { transform: scale(0.93); box-shadow: 0 3px 10px rgba(255,59,48,0.35); }
+.fab svg { width: 24px; height: 24px; pointer-events: none; }
+
+/* ================================================================
+   NEW RECORD PAGE
+   ================================================================ */
+.nr-navbar {
+  background: var(--card-bg);
+  padding: 13px 20px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+  flex-shrink: 0;
+}
+.nr-cancel {
+  font-size: 17px;
+  color: var(--blue);
+  cursor: pointer;
+  padding: 4px 0;
+  touch-action: manipulation;
+}
+.nr-cancel:active { opacity: 0.6; }
+.nr-title {
+  font-size: 17px;
+  font-weight: 600;
+}
+.nr-save {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--red);
+  border: 1.5px solid var(--red);
+  padding: 5px 16px;
+  border-radius: 9px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.nr-save:active { background: #fff0ef; }
+
+.nr-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: 30px;
+}
+.nr-scroll::-webkit-scrollbar { display: none; }
+
+/* ================================================================
+   SECTION CARD (shared)
+   ================================================================ */
+.sec-card {
+  background: var(--card-bg);
+  margin: 12px 16px;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+.sec-title {
+  padding: 14px 16px 0;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* ================================================================
+   CHART CARD (home page)
+   ================================================================ */
+.chart-card {
+  background: var(--card-bg);
+  margin: 12px 16px;
+  border-radius: var(--radius-card);
+  padding: 16px;
+  box-shadow: var(--shadow-card);
+}
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.chart-title { font-size: 15px; font-weight: 600; }
+.chart-year  { font-size: 13px; color: var(--text-secondary); }
+.chart-swipe-area {
+  position: relative;
+  height: 180px;
+  width: 100%;
+  overflow: hidden;
+  touch-action: pan-x;
+  cursor: grab;
+  user-select: none;
+}
+.chart-swipe-area:active { cursor: grabbing; }
+.chart-swipe-area svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chart-nav { display: none; }
+
+/* Empty state */
+.chart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
+  color: var(--text-secondary);
+}
+.chart-empty .empty-icon { font-size: 40px; margin-bottom: 8px; opacity: 0.4; }
+.chart-empty .empty-text { font-size: 14px; }
+.chart-empty .empty-hint { font-size: 12px; margin-top: 4px; opacity: 0.6; }
+
+/* ================================================================
+   INLINE DETAIL CARD (chart click)
+   ================================================================ */
+.detail-card {
+  background: #fff;
+  margin: 8px 16px;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+  position: relative;
+}
+.detail-close {
+  position: absolute;
+  top: 12px; right: 12px;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: #f2f2f7;
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  touch-action: manipulation;
+  color: #8e8e93;
+}
+.detail-intensity {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+}
+.detail-emoji { font-size: 32px; }
+.detail-level {
+  font-size: 22px; font-weight: 700;
+  padding: 2px 10px; border-radius: 8px; color: #fff;
+}
+.detail-row {
+  display: flex; justify-content: space-between;
+  padding: 7px 0; font-size: 13px;
+  border-bottom: 1px solid #f2f2f7;
+}
+.detail-row:last-child { border-bottom: none; }
+.detail-row .lbl { color: #8e8e93; }
+.detail-row .val { color: #1c1c1e; font-weight: 500; }
+
+/* ================================================================
+   RECORD CARDS
+   ================================================================ */
+.rec-card-wrap {
+  position: relative;
+  overflow: hidden;
+  margin: 5px 16px;
+  border-radius: 16px;
+}
+.rec-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 13px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  position: relative;
+  z-index: 1;
+  transition: transform 0.2s;
+  touch-action: pan-y;
+}
+.rec-card.swiped { transform: translateX(-72px); }
+.rec-delete {
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 68px;
+  background: #ff3b30;
+  border: none;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  border-radius: 0 16px 16px 0;
+}
+.rec-icon {
+  width: 42px; height: 42px;
+  border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  font-size: 24px;
+}
+.rec-body { flex: 1; min-width: 0; }
+.rec-time { font-size: 11px; color: #8e8e93; margin-bottom: 2px; }
+.rec-row { display: flex; justify-content: space-between; align-items: flex-start; }
+.rec-name { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.rec-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
+.rec-tag {
+  font-size: 11px; color: #636366;
+  background: #f2f2f7;
+  padding: 2px 8px; border-radius: 10px;
+}
+.rec-triggers { font-size: 11px; color: #8e8e93; }
+.rec-num {
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  font-size: 15px; font-weight: 700; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.rec-empty {
+  text-align: center;
+  padding: 20px;
+  color: #8e8e93;
+  font-size: 14px;
+}
+
+/* Date filter */
+.date-filter {
+  padding: 0 20px 8px;
+}
+.date-filter input {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: none;
+  background: #f2f2f7;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1c1c1e;
+  font-family: var(--font-stack);
+}
+
+/* ================================================================
+   LANDSCAPE & RESPONSIVE
+   ================================================================ */
+@media (orientation: landscape) {
+  .home-header { padding: 4px 20px 10px; }
+  .home-header h1 { font-size: 24px; }
+  .chart-swipe-area { height: 120px; }
+  .chart-card { padding: 10px 16px; }
+  .nr-scroll { padding-bottom: 20px; }
+  .sec-card { margin: 8px 16px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══════════════ HOME PAGE ═══════════════ -->
+  <div class="page visible" id="page-home">
+
+    <div class="status-bar">
+      <span class="time" id="statusTime">10:00</span>
+      <div class="status-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+          <rect x="0" y="3" width="3" height="9" rx="1" fill="#1c1c1e"/>
+          <rect x="4.5" y="2" width="3" height="10" rx="1" fill="#1c1c1e"/>
+          <rect x="9" y="0" width="3" height="12" rx="1" fill="#1c1c1e"/>
+          <rect x="13.5" y="0" width="3" height="12" rx="1" fill="#1c1c1e" opacity="0.3"/>
+        </svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+          <rect x="0.5" y="0.5" width="21" height="11" rx="3.5" stroke="#1c1c1e" stroke-opacity="0.35"/>
+          <rect x="2" y="2" width="16" height="8" rx="2" fill="#1c1c1e"/>
+          <path d="M23 4v4a2 2 0 000-4z" fill="#1c1c1e" opacity="0.4"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="home-header">
+      <h1>疼痛日记</h1>
+    </div>
+
+    <div class="home-scroll" id="homeScroll">
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">强度趋势</span>
+          <span class="chart-year" id="chartYear">--</span>
+        </div>
+        <div class="chart-swipe-area" id="chartSwipe">
+          <div class="chart-empty" id="chartEmpty">
+            <div class="empty-icon">📊</div>
+            <div class="empty-text">暂无记录</div>
+            <div class="empty-hint">点击 + 添加第一条记录</div>
+          </div>
+          <svg id="chartSvg" viewBox="0 0 360 160" style="display:none;"></svg>
+        </div>
+      </div>
+
+      <div style="padding:14px 20px 6px;font-size:12px;font-weight:600;color:#8e8e93;letter-spacing:0.6px;">最近记录</div>
+      <div class="date-filter" id="dateFilter"></div>
+      <div id="detailCard"></div>
+      <div id="recordList"></div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z" fill="#007aff"/></svg>
+        <span>首页</span>
+      </div>
+    </div>
+
+    <button class="fab" id="fabAdd">
+      <svg viewBox="0 0 24 24" fill="none">
+        <line x1="12" y1="5" x2="12" y2="19" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="5" y1="12" x2="19" y2="12" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ═══════════════ NEW RECORD PAGE ═══════════════ -->
+  <div class="page hidden-right" id="page-new">
+
+    <div class="status-bar">
+      <span class="time" id="statusTime2">10:00</span>
+      <div class="status-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+          <rect x="0" y="3" width="3" height="9" rx="1" fill="#1c1c1e"/>
+          <rect x="4.5" y="2" width="3" height="10" rx="1" fill="#1c1c1e"/>
+          <rect x="9" y="0" width="3" height="12" rx="1" fill="#1c1c1e"/>
+          <rect x="13.5" y="0" width="3" height="12" rx="1" fill="#1c1c1e" opacity="0.3"/>
+        </svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+          <rect x="0.5" y="0.5" width="21" height="11" rx="3.5" stroke="#1c1c1e" stroke-opacity="0.35"/>
+          <rect x="2" y="2" width="16" height="8" rx="2" fill="#1c1c1e"/>
+          <path d="M23 4v4a2 2 0 000-4z" fill="#1c1c1e" opacity="0.4"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="nr-navbar">
+      <span class="nr-cancel" id="btnCancel">取消</span>
+      <span class="nr-title">新记录</span>
+      <span class="nr-save" id="btnSave">保存</span>
+    </div>
+
+    <div class="nr-scroll" id="nrScroll">
+      <!-- Body location -->
+      <div class="sec-card" id="bodySection">
+        <div class="sec-title">
+          <svg width="15" height="16" viewBox="0 0 15 16" fill="none"><circle cx="7.5" cy="3" r="2.5" stroke="#1c1c1e" stroke-width="1.4"/><path d="M2.5 8C2.5 6.9 4.7 6 7.5 6s5 .9 5 2V9L11 14.5H4L2.5 9V8z" stroke="#1c1c1e" stroke-width="1.4"/></svg>
+          选择疼痛位置
+        </div>
+        <div style="display:flex;margin:10px 14px 0;background:#f2f2f7;border-radius:10px;padding:3px;">
+          <div class="body-tab active" data-view="front" style="flex:1;text-align:center;padding:7px 0;font-size:14px;font-weight:500;color:#8e8e93;border-radius:8px;cursor:pointer;">正面</div>
+          <div class="body-tab" data-view="back" style="flex:1;text-align:center;padding:7px 0;font-size:14px;font-weight:500;color:#8e8e93;border-radius:8px;cursor:pointer;">背面</div>
+        </div>
+        <div style="display:flex;justify-content:center;padding:8px 0 14px;" id="bodySvgWrap">
+          <!-- SVG placeholder: set via JS -->
+        </div>
+        <div style="padding:0 16px 14px;" id="bodyChip"></div>
+      </div>
+
+      <!-- Time -->
+      <div class="sec-card">
+        <div class="sec-title">
+          <svg width="15" height="16" viewBox="0 0 15 16" fill="none"><circle cx="7.5" cy="8" r="6.2" stroke="#1c1c1e" stroke-width="1.4"/><path d="M7.5 4.5V8.5L10 10" stroke="#1c1c1e" stroke-width="1.4" stroke-linecap="round"/></svg>
+          时间
+        </div>
+        <div style="display:flex;gap:10px;padding:10px 16px 14px;">
+          <input type="date" id="inputDate" style="background:#f2f2f7;border:none;border-radius:10px;padding:9px 14px;font-size:14px;font-family:var(--font-stack);flex:1;">
+          <input type="time" id="inputTime" style="background:#f2f2f7;border:none;border-radius:10px;padding:9px 14px;font-size:14px;font-family:var(--font-stack);flex:1;">
+        </div>
+      </div>
+
+      <!-- Intensity -->
+      <div class="sec-card">
+        <div style="padding:13px 16px 0;font-size:12px;font-weight:600;color:#8e8e93;">疼痛强度</div>
+        <div style="padding:10px 16px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px;">
+            <div>
+              <div style="font-size:38px;font-weight:700;color:#ff3b30;line-height:1;" id="intenNum">3</div>
+              <div style="font-size:12px;color:#8e8e93;margin-top:3px;" id="intenDesc">明显</div>
+            </div>
+            <div style="font-size:32px;" id="intenEmoji">😣</div>
+          </div>
+          <div style="height:8px;background:#e5e5ea;border-radius:4px;position:relative;margin-bottom:6px;cursor:pointer;" id="intenTrack">
+            <div style="height:100%;width:50%;background:linear-gradient(90deg,#34c759,#ff9500,#ff3b30);border-radius:4px;" id="intenFill"></div>
+            <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:22px;height:22px;background:#fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.22);" id="intenThumb"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:#8e8e93;cursor:pointer;">
+            <span data-inten="1">1 轻微</span><span data-inten="2">2 较痛</span><span data-inten="3">3 明显</span><span data-inten="4">4 难忍</span><span data-inten="5">5 崩溃</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pain type -->
+      <div class="sec-card">
+        <div style="padding:13px 16px 0;font-size:12px;font-weight:600;color:#8e8e93;">疼痛类型</div>
+        <div style="padding:8px 16px 14px;display:flex;flex-wrap:wrap;gap:8px;" id="typeTags">
+          <div class="tag on" data-val="钝痛">⚫ 钝痛</div>
+          <div class="tag" data-val="刺痛">⚡ 刺痛</div>
+          <div class="tag" data-val="灼烧">🔥 灼烧</div>
+          <div class="tag" data-val="僵硬">🔩 僵硬</div>
+          <div class="tag" data-val="酸胀">💪 酸胀</div>
+          <div class="tag" data-val="跳痛">💓 跳痛</div>
+        </div>
+      </div>
+
+      <!-- Duration -->
+      <div class="sec-card">
+        <div style="padding:13px 16px 0;font-size:12px;font-weight:600;color:#8e8e93;">疼痛时长</div>
+        <div style="padding:8px 16px 14px;display:flex;flex-wrap:wrap;gap:8px;" id="durationTags">
+          <div class="tag on" data-val="持续性">持续性</div>
+          <div class="tag" data-val="间歇性">间歇性</div>
+        </div>
+      </div>
+
+      <!-- Triggers -->
+      <div class="sec-card">
+        <div style="padding:13px 16px 0;font-size:12px;font-weight:600;color:#8e8e93;">导致疼痛的因素</div>
+        <div style="padding:8px 16px 14px;display:flex;flex-wrap:wrap;gap:8px;" id="triggerTags">
+          <div class="tag" data-val="行走">🚶 行走</div>
+          <div class="tag" data-val="久坐">🪑 久坐</div>
+          <div class="tag" data-val="熬夜">🌙 熬夜</div>
+          <div class="tag" data-val="饮酒">🍺 饮酒</div>
+          <div class="tag" data-val="辛辣">🌶 辛辣</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ================================================================
+   PAGE NAVIGATION
+   ================================================================ */
+var pageHome = document.getElementById('page-home');
+var pageNew  = document.getElementById('page-new');
+
+function goTo(page) {
+  if (page === 'new') {
+    pageHome.className = 'page hidden-left';
+    pageNew.className  = 'page visible';
+    resetForm();
+  } else {
+    pageNew.className  = 'page hidden-right';
+    pageHome.className = 'page visible';
+  }
+}
+
+document.getElementById('fabAdd').addEventListener('click', function() { goTo('new'); });
+
+/* ================================================================
+   STATUS BAR CLOCK
+   ================================================================ */
+function updateClock() {
+  var now = new Date();
+  var h = now.getHours().toString().padStart(2, '0');
+  var m = now.getMinutes().toString().padStart(2, '0');
+  var t = h + ':' + m;
+  document.getElementById('statusTime').textContent = t;
+  var st2 = document.getElementById('statusTime2');
+  if (st2) st2.textContent = t;
+}
+updateClock();
+setInterval(updateClock, 60000);
+
+/* ================================================================
+   TAG TOGGLE
+   Single-select (type, duration): clicking selected does nothing.
+   Multi-select (triggers): toggle freely, at least 1 must remain.
+   ================================================================ */
+document.querySelectorAll('.tag').forEach(function(el) {
+  el.addEventListener('click', function() {
+    var parent = el.parentElement;
+    var isSingle = parent.id === 'typeTags' || parent.id === 'durationTags';
+    if (isSingle) {
+      if (el.classList.contains('on')) return; // already selected, keep it
+      parent.querySelectorAll('.tag').forEach(function(t) { t.classList.remove('on'); });
+      el.classList.add('on');
+    } else {
+      el.classList.toggle('on');
+    }
+    markDirty();
+  });
+});
+
+/* ================================================================
+   BODY TAB SWITCH
+   ================================================================ */
+document.querySelectorAll('.body-tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    var wrap = tab.parentElement;
+    wrap.querySelectorAll('.body-tab').forEach(function(t) {
+      t.classList.remove('active');
+      t.style.background = ''; t.style.color = ''; t.style.fontWeight = '';
+    });
+    tab.classList.add('active');
+    tab.style.background = '#fff';
+    tab.style.color = '#1c1c1e';
+    tab.style.fontWeight = '600';
+    renderBodySvg(tab.dataset.view);
+  });
+});
+
+/* ================================================================
+   INTENSITY SLIDER (placeholder - full logic in Step 4)
+   ================================================================ */
+var currentIntensity = 3;
+var intenMap = [
+  { emoji: '😐', desc: '轻微' },
+  { emoji: '😕', desc: '较痛' },
+  { emoji: '😣', desc: '明显' },
+  { emoji: '😖', desc: '难忍' },
+  { emoji: '😫', desc: '崩溃' }
+];
+
+function updateIntensity(val) {
+  currentIntensity = val;
+  var pct = ((val - 1) / 4) * 80 + 10;
+  document.getElementById('intenFill').style.width = pct + '%';
+  document.getElementById('intenThumb').style.left = pct + '%';
+  document.getElementById('intenNum').textContent = val;
+  document.getElementById('intenDesc').textContent = intenMap[val-1].desc;
+  document.getElementById('intenEmoji').textContent = intenMap[val-1].emoji;
+}
+
+document.querySelectorAll('[data-inten]').forEach(function(el) {
+  el.addEventListener('click', function() {
+    updateIntensity(parseInt(this.dataset.inten));
+    markDirty();
+  });
+});
+
+/* intensity track drag */
+(function() {
+  var track = document.getElementById('intenTrack');
+  function setFromX(clientX) {
+    var rect = track.getBoundingClientRect();
+    var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    updateIntensity(Math.round(ratio * 4) + 1);
+  }
+  track.addEventListener('click', function(e) { setFromX(e.clientX); markDirty(); });
+  var thumb = document.getElementById('intenThumb');
+  thumb.addEventListener('mousedown', function(e) {
+    e.preventDefault();
+    function mm(ev) { setFromX(ev.clientX); markDirty(); }
+    function mu() { document.removeEventListener('mousemove', mm); document.removeEventListener('mouseup', mu); }
+    document.addEventListener('mousemove', mm);
+    document.addEventListener('mouseup', mu);
+  });
+  thumb.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    function tm(ev) { setFromX(ev.touches[0].clientX); markDirty(); }
+    function te() { document.removeEventListener('touchmove', tm); document.removeEventListener('touchend', te); }
+    document.addEventListener('touchmove', tm, { passive: false });
+    document.addEventListener('touchend', te);
+  });
+  track.addEventListener('touchstart', function(e) { setFromX(e.touches[0].clientX); markDirty(); });
+})();
+
+/* ================================================================
+   BODY ZONE DEFINITIONS
+   viewBox: 0 0 120 280
+   ================================================================ */
+var BODY_ZONES = {
+  front: [
+    { name: '头部',     points: '42,3 78,3 78,38 42,38' },
+    { name: '颈部',     points: '52,38 68,38 68,50 52,50' },
+    { name: '右肩',     points: '26,48 54,48 48,68 20,65' },
+    { name: '左肩',     points: '66,48 94,48 100,65 72,68' },
+    { name: '胸部',     points: '40,64 80,64 83,98 37,98' },
+    { name: '腹部',     points: '37,98 83,98 85,130 35,130' },
+    { name: '腰部',     points: '35,130 85,130 87,145 33,145' },
+    { name: '右上臂',   points: '18,66 34,66 28,118 14,118' },
+    { name: '右前臂',   points: '14,118 28,118 22,142 16,142' },
+    { name: '右手',     points: '11,138 23,138 23,152 11,152' },
+    { name: '左上臂',   points: '86,66 102,66 106,118 92,118' },
+    { name: '左前臂',   points: '92,118 106,118 104,142 98,142' },
+    { name: '左手',     points: '97,138 109,138 109,152 97,152' },
+    { name: '右大腿',   points: '36,145 50,145 48,200 30,200' },
+    { name: '右膝',     points: '30,200 48,200 46,220 28,220' },
+    { name: '右小腿',   points: '28,220 46,220 44,254 28,254' },
+    { name: '右脚',     points: '24,250 42,250 42,266 24,266' },
+    { name: '左大腿',   points: '70,145 84,145 90,200 72,200' },
+    { name: '左膝',     points: '72,200 90,200 92,220 74,220' },
+    { name: '左小腿',   points: '74,220 92,220 92,254 76,254' },
+    { name: '左脚',     points: '78,250 96,250 96,266 78,266' }
+  ],
+  back: [
+    { name: '头部后侧',   points: '42,3 78,3 78,38 42,38' },
+    { name: '颈部后侧',   points: '52,38 68,38 68,50 52,50' },
+    { name: '左肩胛',     points: '28,52 54,52 50,72 22,68' },
+    { name: '右肩胛',     points: '66,52 92,52 98,68 70,72' },
+    { name: '上背部',     points: '38,66 82,66 84,98 36,98' },
+    { name: '下背部',     points: '36,98 84,98 86,130 34,130' },
+    { name: '腰部后侧',   points: '34,130 86,130 88,145 32,145' },
+    { name: '左上臂后侧', points: '18,66 34,66 28,118 14,118' },
+    { name: '左前臂后侧', points: '14,118 28,118 22,142 16,142' },
+    { name: '左手背',     points: '11,138 23,138 23,152 11,152' },
+    { name: '右上臂后侧', points: '86,66 102,66 106,118 92,118' },
+    { name: '右前臂后侧', points: '92,118 106,118 104,142 98,142' },
+    { name: '右手背',     points: '97,138 109,138 109,152 97,152' },
+    { name: '左臀',       points: '36,145 50,145 48,170 32,170' },
+    { name: '右臀',       points: '70,145 84,145 88,170 72,170' },
+    { name: '左大腿后侧', points: '34,168 50,168 48,218 30,218' },
+    { name: '左小腿后侧', points: '28,218 46,218 44,254 28,254' },
+    { name: '左脚底',     points: '24,250 42,250 42,266 24,266' },
+    { name: '右大腿后侧', points: '70,168 86,168 90,218 72,218' },
+    { name: '右小腿后侧', points: '74,218 92,218 92,254 76,254' },
+    { name: '右脚底',     points: '78,250 96,250 96,266 78,266' }
+  ]
+};
+
+/* ================================================================
+   BODY SVG RENDERING
+   ================================================================ */
+var currentBodyView = 'front';
+var selectedBodyPart = null;
+
+function buildBodyOutline(view) {
+  var isFront = view === 'front';
+  var s = '';
+  s += '<ellipse cx="60" cy="22" rx="18" ry="20" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1.5"/>';
+  s += '<rect x="53" y="40" width="14" height="12" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1"/>';
+  if (isFront) {
+    s += '<path d="M30 52 Q25 65 23 100 Q22 120 25 140 L95 140 Q98 120 97 100 Q95 65 90 52 Q75 48 60 48 Q45 48 30 52Z" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1.5"/>';
+    s += '<path d="M30 55 Q18 70 14 95 Q12 110 15 130 Q17 138 20 138 Q24 138 26 130 Q27 110 26 90 Q27 72 32 58Z" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1.5"/>';
+    s += '<path d="M90 55 Q102 70 106 95 Q108 110 105 130 Q103 138 100 138 Q96 138 94 130 Q93 110 94 90 Q93 72 88 58Z" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1.5"/>';
+    s += '<ellipse cx="17" cy="143" rx="6" ry="9" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1"/>';
+    s += '<ellipse cx="103" cy="143" rx="6" ry="9" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1"/>';
+    s += '<path d="M38 140 Q32 165 30 195 Q28 220 30 248 Q31 256 36 256 Q40 256 42 248 Q44 222 44 200 Q46 175 46 150Z" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1.5"/>';
+    s += '<path d="M82 140 Q88 165 90 195 Q92 220 90 248 Q89 256 84 256 Q80 256 78 248 Q76 222 76 200 Q74 175 74 150Z" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1.5"/>';
+    s += '<ellipse cx="33" cy="260" rx="9" ry="6" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1"/>';
+    s += '<ellipse cx="87" cy="260" rx="9" ry="6" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1"/>';
+    s += '<line x1="60" y1="52" x2="60" y2="140" stroke="#c8b8a2" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.5"/>';
+  } else {
+    s += '<path d="M28 52 Q24 65 22 100 Q21 120 24 140 L96 140 Q99 120 98 100 Q96 65 92 52 Q76 48 60 48 Q44 48 28 52Z" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1.5"/>';
+    s += '<path d="M28 55 Q16 70 12 95 Q10 110 13 130 Q15 138 18 138 Q22 138 24 130 Q25 110 24 90 Q25 72 30 58Z" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1.5"/>';
+    s += '<path d="M92 55 Q104 70 108 95 Q110 110 107 130 Q105 138 102 138 Q98 138 96 130 Q95 110 96 90 Q95 72 90 58Z" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1.5"/>';
+    s += '<ellipse cx="15" cy="143" rx="6" ry="9" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1"/>';
+    s += '<ellipse cx="105" cy="143" rx="6" ry="9" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1"/>';
+    s += '<path d="M36 140 Q30 165 28 195 Q26 220 28 248 Q29 256 34 256 Q38 256 40 248 Q42 222 42 200 Q44 175 44 150Z" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1.5"/>';
+    s += '<path d="M84 140 Q90 165 92 195 Q94 220 92 248 Q91 256 86 256 Q82 256 80 248 Q78 222 78 200 Q76 175 76 150Z" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1.5"/>';
+    s += '<ellipse cx="31" cy="260" rx="9" ry="6" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1"/>';
+    s += '<ellipse cx="89" cy="260" rx="9" ry="6" fill="#f5e6d3" stroke="#c8b8a2" stroke-width="1"/>';
+    s += '<line x1="60" y1="40" x2="60" y2="145" stroke="#c8b8a2" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.5"/>';
+  }
+  return s;
+}
+
+function renderBodySvg(view) {
+  currentBodyView = view;
+  var wrap = document.getElementById('bodySvgWrap');
+  var zones = BODY_ZONES[view];
+  var html = '<svg viewBox="0 0 120 280" style="width:160px;height:240px;" id="bodySvg">';
+  html += buildBodyOutline(view);
+  for (var i = 0; i < zones.length; i++) {
+    var z = zones[i];
+    var isSel = selectedBodyPart && selectedBodyPart.name === z.name && selectedBodyPart.view === view;
+    var fill = isSel ? 'rgba(255,59,48,0.25)' : 'transparent';
+    var stroke = isSel ? '#ff3b30' : 'transparent';
+    html += '<polygon points="' + z.points + '" data-zone="' + z.name + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5" style="cursor:pointer;"/>';
+  }
+  html += '</svg>';
+  wrap.innerHTML = html;
+  document.getElementById('bodySvg').addEventListener('click', function(e) {
+    var zoneName = e.target.getAttribute('data-zone');
+    if (!zoneName) return;
+    selectBodyZone(zoneName, view);
+  });
+  updateBodyChip();
+}
+
+function selectBodyZone(name, view) {
+  if (selectedBodyPart && selectedBodyPart.name === name && selectedBodyPart.view === view) {
+    selectedBodyPart = null;
+  } else {
+    selectedBodyPart = { name: name, view: view };
+  }
+  renderBodySvg(view);
+  updateBodyChip();
+  markDirty();
+}
+
+function updateBodyChip() {
+  var chip = document.getElementById('bodyChip');
+  if (selectedBodyPart) {
+    chip.innerHTML = '<div style="display:inline-flex;align-items:center;gap:6px;background:#ffeaea;color:#ff3b30;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#ff3b30"/></svg>' + selectedBodyPart.name + '</div>';
+  } else {
+    chip.innerHTML = '<div style="font-size:12px;color:#8e8e93;padding:6px 0;">请点击人体图选择疼痛位置</div>';
+  }
+}
+
+/* ================================================================
+   FORM STATE & DIRTY TRACKING
+   ================================================================ */
+var formDirty = false;
+
+function markDirty() { formDirty = true; }
+
+function resetDirty() { formDirty = false; }
+
+document.getElementById('inputDate').addEventListener('change', markDirty);
+document.getElementById('inputTime').addEventListener('change', markDirty);
+
+/* ================================================================
+   FORM RESET
+   ================================================================ */
+function resetForm() {
+  var now = new Date();
+  var d = now.toISOString().substring(0, 10);
+  var t = now.toTimeString().substring(0, 5);
+  document.getElementById('inputDate').value = d;
+  document.getElementById('inputDate').max = d;
+  document.getElementById('inputTime').value = t;
+  updateIntensity(3);
+  // Reset tags
+  document.querySelectorAll('#typeTags .tag').forEach(function(el, i) { el.classList.toggle('on', i === 0); });
+  document.querySelectorAll('#durationTags .tag').forEach(function(el, i) { el.classList.toggle('on', i === 0); });
+  document.querySelectorAll('#triggerTags .tag').forEach(function(el) { el.classList.remove('on'); });
+  // Reset body
+  selectedBodyPart = null;
+  renderBodySvg('front');
+  // Reset body tab to front
+  var tabs = document.querySelectorAll('.body-tab');
+  tabs.forEach(function(t) {
+    t.classList.remove('active');
+    t.style.background = ''; t.style.color = ''; t.style.fontWeight = '';
+  });
+  if (tabs[0]) {
+    tabs[0].classList.add('active');
+    tabs[0].style.background = '#fff';
+    tabs[0].style.color = '#1c1c1e';
+    tabs[0].style.fontWeight = '600';
+  }
+  resetDirty();
+}
+resetForm();
+// Also render body on initial load
+renderBodySvg('front');
+
+/* ================================================================
+   FORM DATA COLLECTION
+   ================================================================ */
+function collectFormData() {
+  var dateVal = document.getElementById('inputDate').value;
+  var timeVal = document.getElementById('inputTime').value;
+  var recordedAt = dateVal + 'T' + timeVal + ':00';
+
+  var painType = '';
+  document.querySelectorAll('#typeTags .tag.on').forEach(function(el) { painType = el.dataset.val; });
+
+  var duration = '';
+  document.querySelectorAll('#durationTags .tag.on').forEach(function(el) { duration = el.dataset.val; });
+
+  var triggers = [];
+  document.querySelectorAll('#triggerTags .tag.on').forEach(function(el) { triggers.push(el.dataset.val); });
+
+  return {
+    bodyPart: selectedBodyPart ? selectedBodyPart.name : '',
+    bodyView: selectedBodyPart ? selectedBodyPart.view : '',
+    recordedAt: recordedAt,
+    painType: painType,
+    intensity: currentIntensity,
+    duration: duration,
+    triggers: triggers
+  };
+}
+
+/* ================================================================
+   FORM VALIDATION
+   ================================================================ */
+function validateForm(data) {
+  var errors = [];
+  if (!data.bodyPart) errors.push('请选择疼痛位置');
+  if (!data.recordedAt) errors.push('请设置时间');
+  if (data.recordedAt) {
+    var now = new Date();
+    var localNow = now.getFullYear() + '-' +
+      String(now.getMonth() + 1).padStart(2, '0') + '-' +
+      String(now.getDate()).padStart(2, '0') + 'T' +
+      String(now.getHours()).padStart(2, '0') + ':' +
+      String(now.getMinutes()).padStart(2, '0') + ':' +
+      String(now.getSeconds()).padStart(2, '0');
+    if (data.recordedAt > localNow) errors.push('时间不能是未来时间');
+  }
+  if (!data.painType) errors.push('请选择疼痛类型');
+  if (!data.intensity || data.intensity < 1 || data.intensity > 5) errors.push('请选择疼痛强度');
+  if (!data.duration) errors.push('请选择疼痛时长');
+  if (data.triggers.length === 0) errors.push('请至少选择一个诱发因素');
+  return errors;
+}
+
+/* ================================================================
+   TOAST
+   ================================================================ */
+function showToast(msg, type) {
+  var existing = document.getElementById('toast');
+  if (existing) existing.remove();
+  type = type || 'error';
+  var bg = type === 'success' ? '#34c759' : '#ff3b30';
+  var div = document.createElement('div');
+  div.id = 'toast';
+  div.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);background:' + bg + ';color:#fff;padding:10px 20px;border-radius:12px;font-size:14px;font-weight:600;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,0.2);transition:opacity 0.3s;pointer-events:none;';
+  div.textContent = msg;
+  document.body.appendChild(div);
+  setTimeout(function() {
+    div.style.opacity = '0';
+    setTimeout(function() { if (div.parentNode) div.parentNode.removeChild(div); }, 300);
+  }, 2000);
+}
+
+/* ================================================================
+   SAVE HANDLER
+   ================================================================ */
+document.getElementById('btnSave').addEventListener('click', function() {
+  var data = collectFormData();
+  var errors = validateForm(data);
+  if (errors.length > 0) {
+    showToast(errors[0], 'error');
+    // Highlight first invalid section
+    if (!data.bodyPart) {
+      document.getElementById('bodySection').style.boxShadow = '0 0 0 2px #ff3b30';
+      setTimeout(function() { document.getElementById('bodySection').style.boxShadow = ''; }, 2000);
+    }
+    return;
+  }
+  var dateStr = data.recordedAt.substring(0, 10);
+  if (!canAddForDate(dateStr)) {
+    showToast('该日已达5条记录上限', 'error');
+    return;
+  }
+  addRecord(data);
+  showToast('记录已保存', 'success');
+  resetDirty();
+  goTo('home');
+  // Will re-render in Step 5/6
+});
+
+/* ================================================================
+   CANCEL WITH DIRTY CHECK
+   ================================================================ */
+document.getElementById('btnCancel').addEventListener('click', function() {
+  if (formDirty) {
+    if (confirm('放弃当前记录？')) {
+      goTo('home');
+    }
+  } else {
+    goTo('home');
+  }
+});
+
+/* ================================================================
+   BODY TAB STYLE INIT
+   ================================================================ */
+(function() {
+  var firstTab = document.querySelector('.body-tab.active');
+  if (firstTab) {
+    firstTab.style.background = '#fff';
+    firstTab.style.color = '#1c1c1e';
+    firstTab.style.fontWeight = '600';
+  }
+})();
+
+/* ================================================================
+   TAG STYLE (CSS via JS since inline styles were used)
+   ================================================================ */
+var tagStyle = document.createElement('style');
+tagStyle.textContent = [
+  '.tag {',
+  '  display:flex;align-items:center;gap:4px;',
+  '  background:#f2f2f7;border-radius:20px;',
+  '  padding:7px 12px;font-size:13px;color:#1c1c1e;',
+  '  border:1.5px solid transparent;cursor:pointer;',
+  '  transition:all 0.18s;touch-action:manipulation;',
+  '}',
+  '.tag.on { background:#e8f2ff;color:#007aff;border-color:#007aff; }',
+  '.tag:active { opacity:0.7; }'
+].join('\n');
+document.head.appendChild(tagStyle);
+
+/* ================================================================
+   DATA LAYER: localStorage CRUD
+   ================================================================ */
+var STORAGE_KEY = 'paindiary_records';
+var MAX_PER_DAY = 5;
+
+function generateId() {
+  return Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 8);
+}
+
+function loadRecords() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    var arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function(r) {
+      return r && r.id && r.recordedAt && r.painType && r.intensity;
+    });
+  } catch (e) {
+    console.warn('[pain-diary] localStorage read error, resetting:', e.message);
+    localStorage.removeItem(STORAGE_KEY);
+    return [];
+  }
+}
+
+function saveRecords(arr) {
+  arr.sort(function(a, b) {
+    if (a.recordedAt !== b.recordedAt) return b.recordedAt.localeCompare(a.recordedAt);
+    return b.createdAt - a.createdAt;
+  });
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+  } catch (e) {
+    console.error('[pain-diary] localStorage write error:', e.message);
+  }
+}
+
+function addRecord(record) {
+  record.id = generateId();
+  record.createdAt = Date.now();
+  var records = loadRecords();
+  records.push(record);
+  saveRecords(records);
+  return record;
+}
+
+function deleteRecord(id) {
+  var records = loadRecords();
+  var filtered = records.filter(function(r) { return r.id !== id; });
+  saveRecords(filtered);
+}
+
+function canAddForDate(dateStr) {
+  var records = loadRecords();
+  var count = 0;
+  for (var i = 0; i < records.length; i++) {
+    if (records[i].recordedAt.substring(0, 10) === dateStr) count++;
+  }
+  return count < MAX_PER_DAY;
+}
+
+function countForDate(dateStr) {
+  var records = loadRecords();
+  var count = 0;
+  for (var i = 0; i < records.length; i++) {
+    if (records[i].recordedAt.substring(0, 10) === dateStr) count++;
+  }
+  return count;
+}
+
+function getRecordsGroupedByDate() {
+  var records = loadRecords();
+  var map = {};
+  for (var i = 0; i < records.length; i++) {
+    var d = records[i].recordedAt.substring(0, 10);
+    if (!map[d]) map[d] = [];
+    map[d].push(records[i]);
+  }
+  return map;
+}
+
+/* ================================================================
+   CHART RENDERING
+   ================================================================ */
+var chartOffset = 0;
+var chartSelectedId = null;
+var INTENSITY_COLORS = ['#34c759','#ffcc00','#ff9500','#ff3b30','#8e0000'];
+var INTENSITY_EMOJI = ['😐','😕','😣','😖','😫'];
+var INTENSITY_LABELS = ['轻微','较痛','明显','难忍','崩溃'];
+
+function renderChart() {
+  var records = loadRecords();
+  var emptyEl = document.getElementById('chartEmpty');
+  var svgEl = document.getElementById('chartSvg');
+  var yearEl = document.getElementById('chartYear');
+
+  if (records.length === 0) {
+    emptyEl.style.display = 'flex';
+    svgEl.style.display = 'none';
+    yearEl.textContent = '--';
+    return;
+  }
+
+  // Build flat chrono list (oldest first), max 5 per date
+  var grouped = {};
+  for (var i = 0; i < records.length; i++) {
+    var d = records[i].recordedAt.substring(0, 10);
+    if (!grouped[d]) grouped[d] = [];
+    if (grouped[d].length < 5) grouped[d].push(records[i]);
+  }
+  var dates = Object.keys(grouped).sort();
+  if (dates.length === 0) {
+    emptyEl.style.display = 'flex';
+    svgEl.style.display = 'none';
+    yearEl.textContent = '--';
+    return;
+  }
+
+  var flat = [];
+  for (var j = 0; j < dates.length; j++) {
+    var dayRecords = grouped[dates[j]];
+    dayRecords.sort(function(a, b) { return a.recordedAt.localeCompare(b.recordedAt); });
+    for (var k = 0; k < dayRecords.length; k++) {
+      flat.push(dayRecords[k]);
+    }
+  }
+
+  // Sliding window: show up to 10 points
+  var maxVisible = 10;
+  var total = flat.length;
+  var start = Math.max(0, total - maxVisible - chartOffset);
+  var end = total - chartOffset;
+  if (end > total) end = total;
+  if (end - start > maxVisible) start = end - maxVisible;
+  if (start < 0) { start = 0; end = Math.min(maxVisible, total); chartOffset = total - end; }
+
+  var visible = flat.slice(start, end);
+  if (visible.length === 0) {
+    emptyEl.style.display = 'flex';
+    svgEl.style.display = 'none';
+    yearEl.textContent = '--';
+    return;
+  }
+
+  emptyEl.style.display = 'none';
+  svgEl.style.display = '';
+
+  // Year from visible records
+  var years = [];
+  for (var y = 0; y < visible.length; y++) {
+    var yr = visible[y].recordedAt.substring(0, 4);
+    if (years.indexOf(yr) === -1) years.push(yr);
+  }
+  yearEl.textContent = years[years.length - 1] + '年';
+
+  // Get unique dates in visible set
+  var visDates = [];
+  var dateSet = {};
+  for (var v = 0; v < visible.length; v++) {
+    var dd = visible[v].recordedAt.substring(0, 10);
+    if (!dateSet[dd]) { dateSet[dd] = true; visDates.push(dd); }
+  }
+
+  // Chart dimensions
+  var marginLeft = 30, marginRight = 20, marginTop = 14, marginBottom = 24;
+  var chartW = 340, chartH = 160;
+  var plotW = chartW - marginLeft - marginRight;
+  var plotH = chartH - marginTop - marginBottom;
+
+  // Y mapping: intensity 1->bottom, 5->top
+  function yPos(inten) { return marginTop + (5 - inten) / 4 * plotH; }
+
+  // X mapping: each date gets a band, multi-records spread within band
+  var xPositions = [];
+  for (var p = 0; p < visible.length; p++) {
+    var recDate = visible[p].recordedAt.substring(0, 10);
+    var dateIdx = visDates.indexOf(recDate);
+    var sameDateCount = 0;
+    for (var q = 0; q < visible.length; q++) {
+      if (visible[q].recordedAt.substring(0, 10) === recDate) sameDateCount++;
+    }
+    var sameDateIdx = 0;
+    for (var q = 0; q <= p; q++) {
+      if (visible[q].recordedAt.substring(0, 10) === recDate) {
+        if (q === p) break;
+        sameDateIdx++;
+      }
+    }
+    var bandStart = marginLeft + (dateIdx / visDates.length) * plotW;
+    var bandEnd = marginLeft + ((dateIdx + 1) / visDates.length) * plotW;
+    if (sameDateCount <= 1) {
+      xPositions.push((bandStart + bandEnd) / 2);
+    } else {
+      xPositions.push(bandStart + (bandEnd - bandStart) * (sameDateIdx + 0.5) / sameDateCount);
+    }
+  }
+
+  // Build SVG
+  var svg = '';
+  // Grid lines + Y labels
+  for (var lv = 1; lv <= 5; lv++) {
+    var y = yPos(lv);
+    svg += '<line x1="' + marginLeft + '" y1="' + y + '" x2="' + (chartW - marginRight) + '" y2="' + y + '" stroke="#e5e5ea" stroke-width="1"/>';
+    svg += '<text x="' + (marginLeft - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="10" fill="#8e8e93">' + lv + '</text>';
+  }
+  // X labels
+  for (var d2 = 0; d2 < visDates.length; d2++) {
+    var dx = marginLeft + ((d2 + 0.5) / visDates.length) * plotW;
+    var label = visDates[d2].substring(5); // MM-DD
+    svg += '<text x="' + dx + '" y="' + (chartH - 4) + '" text-anchor="middle" font-size="10" fill="#8e8e93">' + label + '</text>';
+  }
+  // Polyline: connect in chrono order
+  var polyPoints = '';
+  for (var ln = 0; ln < visible.length; ln++) {
+    polyPoints += (ln > 0 ? ' ' : '') + xPositions[ln].toFixed(1) + ',' + yPos(visible[ln].intensity).toFixed(1);
+  }
+  svg += '<polyline points="' + polyPoints + '" fill="none" stroke="#007aff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
+  // Data points
+  for (var pt = 0; pt < visible.length; pt++) {
+    var cx = xPositions[pt].toFixed(1);
+    var cy = yPos(visible[pt].intensity).toFixed(1);
+    var color = INTENSITY_COLORS[visible[pt].intensity - 1];
+    var isSel = chartSelectedId === visible[pt].id;
+    var r = isSel ? '7' : '5.5';
+    var sw = isSel ? '3' : '2';
+    var strokeColor = '#fff';
+    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + color + '" stroke="' + strokeColor + '" stroke-width="' + sw + '" data-rid="' + visible[pt].id + '" style="cursor:pointer;"/>';
+  }
+  // Store visible data for click handler
+  svgEl._visibleData = visible;
+  svgEl.innerHTML = svg;
+
+  // Click handler on SVG
+  svgEl.onclick = function(e) {
+    var circle = e.target.closest('circle[data-rid]');
+    if (!circle) return;
+    var rid = circle.getAttribute('data-rid');
+    var rec = null;
+    for (var ri = 0; ri < svgEl._visibleData.length; ri++) {
+      if (svgEl._visibleData[ri].id === rid) { rec = svgEl._visibleData[ri]; break; }
+    }
+    if (rec) showDetail(rec);
+  };
+
+  // Update swipe hints
+  updateSwipeState(total, start, end);
+
+  // Auto-show most recent record detail if nothing selected
+  if (!chartSelectedId && visible.length > 0) {
+    showDetail(visible[visible.length - 1]);
+  }
+}
+
+function updateSwipeState(total, start, end) {
+  var area = document.getElementById('chartSwipe');
+  if (start > 0 || end < total) {
+    area.style.cursor = 'grab';
+  } else {
+    area.style.cursor = 'default';
+  }
+}
+
+/* ================================================================
+   DETAIL POPUP
+   ================================================================ */
+function showDetail(record) {
+  var card = document.getElementById('detailCard');
+  var dateStr = record.recordedAt.substring(0, 10);
+  var timeStr = record.recordedAt.substring(11, 16);
+  var color = INTENSITY_COLORS[record.intensity - 1];
+  var emoji = INTENSITY_EMOJI[record.intensity - 1];
+  var label = INTENSITY_LABELS[record.intensity - 1];
+  var triggersStr = record.triggers && record.triggers.length > 0 ? record.triggers.join(' · ') : '无';
+
+  chartSelectedId = record.id;
+  highlightChartPoint(record.id);
+
+  card.innerHTML =
+    '<div class="detail-card">' +
+      '<button class="detail-close" onclick="closeDetail()">&times;</button>' +
+      '<div class="detail-intensity">' +
+        '<span class="detail-emoji">' + emoji + '</span>' +
+        '<span class="detail-level" style="background:' + color + '">' + record.intensity + '</span>' +
+        '<span style="font-weight:600;">' + label + '</span>' +
+      '</div>' +
+      '<div class="detail-row"><span class="lbl">部位</span><span class="val">' + (record.bodyPart || '未知') + '</span></div>' +
+      '<div class="detail-row"><span class="lbl">时间</span><span class="val">' + dateStr + ' ' + timeStr + '</span></div>' +
+      '<div class="detail-row"><span class="lbl">疼痛类型</span><span class="val">' + record.painType + '</span></div>' +
+      '<div class="detail-row"><span class="lbl">疼痛时长</span><span class="val">' + record.duration + '</span></div>' +
+      '<div class="detail-row"><span class="lbl">诱发因素</span><span class="val">' + triggersStr + '</span></div>' +
+    '</div>';
+  // Scroll into view
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function closeDetail() {
+  document.getElementById('detailCard').innerHTML = '';
+  chartSelectedId = null;
+  highlightChartPoint(null);
+}
+
+function highlightChartPoint(recordId) {
+  var svgEl = document.getElementById('chartSvg');
+  var circles = svgEl.querySelectorAll('circle[data-rid]');
+  for (var i = 0; i < circles.length; i++) {
+    var c = circles[i];
+    if (c.getAttribute('data-rid') === recordId) {
+      c.setAttribute('r', '7');
+      c.setAttribute('stroke', '#fff');
+      c.setAttribute('stroke-width', '3');
+    } else {
+      c.setAttribute('r', '5.5');
+      c.setAttribute('stroke', '#fff');
+      c.setAttribute('stroke-width', '2');
+    }
+  }
+}
+
+/* ================================================================
+   CHART SWIPE (touch + mouse)
+   ================================================================ */
+(function() {
+  var area = document.getElementById('chartSwipe');
+  var startX = 0, dragging = false;
+
+  area.addEventListener('touchstart', function(e) {
+    startX = e.touches[0].clientX;
+    dragging = true;
+  });
+  area.addEventListener('touchmove', function(e) {
+    if (!dragging) return;
+  });
+  area.addEventListener('touchend', function(e) {
+    if (!dragging) return;
+    dragging = false;
+    var dx = e.changedTouches[0].clientX - startX;
+    if (Math.abs(dx) > 50) {
+      chartOffset += dx > 0 ? -2 : 2;
+      var maxOffset = Math.max(0, loadRecords().length - 10);
+      if (chartOffset < 0) chartOffset = 0;
+      if (chartOffset > maxOffset) chartOffset = maxOffset;
+      renderChart();
+    }
+  });
+
+  area.addEventListener('mousedown', function(e) {
+    startX = e.clientX;
+    dragging = true;
+  });
+  area.addEventListener('mousemove', function(e) {
+    if (!dragging) return;
+  });
+  area.addEventListener('mouseup', function(e) {
+    if (!dragging) return;
+    dragging = false;
+    var dx = e.clientX - startX;
+    if (Math.abs(dx) > 50) {
+      chartOffset += dx > 0 ? -2 : 2;
+      var maxOffset = Math.max(0, loadRecords().length - 10);
+      if (chartOffset < 0) chartOffset = 0;
+      if (chartOffset > maxOffset) chartOffset = maxOffset;
+      renderChart();
+    }
+  });
+})();
+
+// Chart populated by goTo wrapper below
+
+/* ================================================================
+   RECORD LIST RENDERING
+   ================================================================ */
+var selectedDate = null; // 'YYYY-MM-DD' or null
+
+function getAllDates() {
+  var records = loadRecords();
+  var dates = [];
+  var seen = {};
+  for (var i = 0; i < records.length; i++) {
+    var d = records[i].recordedAt.substring(0, 10);
+    if (!seen[d]) { seen[d] = true; dates.push(d); }
+  }
+  dates.sort().reverse(); // newest first
+  return dates;
+}
+
+function renderDateFilter() {
+  var container = document.getElementById('dateFilter');
+  var records = loadRecords();
+  if (records.length === 0) { container.innerHTML = ''; return; }
+  if (!selectedDate) {
+    var dates = getAllDates();
+    selectedDate = dates[0];
+  }
+  container.innerHTML = '<input type="date" id="filterDate" value="' + selectedDate + '">';
+  document.getElementById('filterDate').addEventListener('change', function() {
+    selectedDate = this.value;
+    renderRecordList();
+  });
+}
+
+function renderRecordList() {
+  var container = document.getElementById('recordList');
+  var records = loadRecords();
+  if (records.length === 0) {
+    container.innerHTML = '<div class="rec-empty">暂无记录</div>';
+    return;
+  }
+  // Filter by selectedDate
+  var filtered = records;
+  if (selectedDate) {
+    filtered = records.filter(function(r) { return r.recordedAt.substring(0, 10) === selectedDate; });
+  }
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="rec-empty">该日期暂无记录</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < filtered.length; i++) {
+    var r = filtered[i];
+    var dateStr = r.recordedAt.substring(0, 10);
+    var timeStr = r.recordedAt.substring(11, 16);
+    var color = INTENSITY_COLORS[r.intensity - 1];
+    var emoji = INTENSITY_EMOJI[r.intensity - 1];
+    var triggersStr = r.triggers && r.triggers.length > 0 ? r.triggers.join(' · ') : '';
+    var iconBg = 'rgba(' + hexToRgb(color) + ',0.12)';
+
+    html += '<div class="rec-card-wrap" data-rid="' + r.id + '">' +
+      '<button class="rec-delete" onclick="confirmDelete(\'' + r.id + '\')">删除</button>' +
+      '<div class="rec-card" id="rc-' + r.id + '">' +
+        '<div class="rec-icon" style="background:' + iconBg + ';">' + emoji + '</div>' +
+        '<div class="rec-body">' +
+          '<div class="rec-time">' + dateStr + ' · ' + timeStr + '</div>' +
+          '<div class="rec-row">' +
+            '<div>' +
+              '<div class="rec-name">' + (r.bodyPart || '未知部位') + '</div>' +
+              '<div class="rec-meta">' +
+                '<span class="rec-tag">' + r.painType + '</span>' +
+                '<span class="rec-tag">' + r.duration + '</span>' +
+              '</div>' +
+              (triggersStr ? '<div class="rec-triggers">' + triggersStr + '</div>' : '') +
+            '</div>' +
+            '<div class="rec-num" style="background:' + color + ';">' + r.intensity + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  container.innerHTML = html;
+
+  // Swipe-to-delete touch handling
+  var SWIPE_THRESHOLD = 60;
+  container.querySelectorAll('.rec-card').forEach(function(card) {
+    var startX = 0, startY = 0, swiped = false, moved = false;
+    card.addEventListener('touchstart', function(e) {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      moved = false;
+      // Reset other cards
+      container.querySelectorAll('.rec-card.swiped').forEach(function(c) {
+        if (c !== card) c.classList.remove('swiped');
+      });
+    });
+    card.addEventListener('touchmove', function(e) {
+      var dx = e.touches[0].clientX - startX;
+      var dy = e.touches[0].clientY - startY;
+      if (!moved && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+        moved = true;
+      }
+      if (moved && dx < 0) {
+        card.style.transform = 'translateX(' + Math.max(dx, -72) + 'px)';
+        e.preventDefault();
+      }
+    });
+    card.addEventListener('touchend', function(e) {
+      var dx = (e.changedTouches[0] ? e.changedTouches[0].clientX : startX) - startX;
+      if (dx < -SWIPE_THRESHOLD) {
+        card.classList.add('swiped');
+      }
+      card.style.transform = '';
+    });
+    // Mouse support
+    card.addEventListener('mousedown', function(e) {
+      startX = e.clientX; startY = e.clientY; moved = false;
+    });
+    card.addEventListener('mousemove', function(e) {
+      if (moved) {
+        var dx = e.clientX - startX;
+        if (dx < 0) card.style.transform = 'translateX(' + Math.max(dx, -72) + 'px)';
+      }
+    });
+    card.addEventListener('mouseup', function(e) {
+      var dx = e.clientX - startX;
+      if (dx < -SWIPE_THRESHOLD) card.classList.add('swiped');
+      card.style.transform = '';
+      moved = false;
+    });
+    card.addEventListener('mouseleave', function() {
+      card.style.transform = '';
+      moved = false;
+    });
+  });
+
+  // Click card to show detail
+  container.querySelectorAll('.rec-card').forEach(function(card) {
+    card.addEventListener('click', function(e) {
+      if (moved) return;
+      var wrap = card.closest('.rec-card-wrap');
+      var rid = wrap.getAttribute('data-rid');
+      var recs = loadRecords();
+      for (var ri = 0; ri < recs.length; ri++) {
+        if (recs[ri].id === rid) { showDetail(recs[ri]); return; }
+      }
+    });
+  });
+}
+
+function hexToRgb(hex) {
+  var r = parseInt(hex.substring(1,3), 16);
+  var g = parseInt(hex.substring(3,5), 16);
+  var b = parseInt(hex.substring(5,7), 16);
+  return r + ',' + g + ',' + b;
+}
+
+function confirmDelete(id) {
+  if (!confirm('确定删除这条记录？')) return;
+  deleteRecord(id);
+  chartSelectedId = null;
+  chartOffset = 0;
+  selectedDate = null;
+  renderDateFilter();
+  renderChart();
+  renderRecordList();
+  document.getElementById('detailCard').innerHTML = '';
+}
+
+// Re-render record list when navigating home
+var origGoTo = goTo;
+goTo = function(page) {
+  origGoTo(page);
+  if (page === 'home') {
+    chartOffset = 0;
+    chartSelectedId = null;
+    selectedDate = null;
+    renderDateFilter();
+    renderChart();
+    renderRecordList();
+  }
+};
+
+// Click chart point → switch date filter to that record's date
+var origShowDetail = showDetail;
+showDetail = function(record) {
+  var recDate = record.recordedAt.substring(0, 10);
+  if (selectedDate !== recDate) {
+    selectedDate = recDate;
+    renderDateFilter();
+    renderRecordList();
+  }
+  origShowDetail(record);
+};
+
+// Initial render
+renderDateFilter();
+renderChart();
+renderRecordList();
+
+console.log('[pain-diary] Step 6 done: record list + swipe delete. Records:', loadRecords().length);
+</script>
+</body>
+</html>
